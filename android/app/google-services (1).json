@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "105000709605",
+    "project_id": "safercity-a35ef",
+    "storage_bucket": "safercity-a35ef.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:105000709605:android:a2a19f4fac693fe32f130c",
+        "android_client_info": {
+          "package_name": "com.example.safercity"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAaxJibakcHYleKlhibT24GC13dZheYqzE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:105000709605:android:c59dd9d7b10e8b232f130c",
+        "android_client_info": {
+          "package_name": "com.safercity.app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAaxJibakcHYleKlhibT24GC13dZheYqzE"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
