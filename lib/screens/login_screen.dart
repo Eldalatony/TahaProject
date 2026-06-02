@@ -1,6 +1,9 @@
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:google_sign_in/google_sign_in.dart';
 import '../config/admin_config.dart';
+import '../config/auth_config.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_widgets.dart';
 
@@ -42,6 +45,8 @@ class _LoginScreenState extends State<LoginScreen>
     super.dispose();
   }
 
+  static bool _googleInitialized = false;
+
   Future<void> _handleSignIn() async {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _isLoading = true);
@@ -50,22 +55,72 @@ class _LoginScreenState extends State<LoginScreen>
         email: _emailController.text.trim(),
         password: _passwordController.text,
       );
-      if (!mounted) return;
-      Navigator.pushReplacementNamed(
-        context,
-        isAdmin(credential.user) ? '/admin' : '/home',
-      );
+      _navigateAfterAuth(credential.user);
     } on FirebaseAuthException catch (e) {
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(_authError(e.code)),
-          backgroundColor: Colors.redAccent,
-        ),
-      );
+      _showError(_authError(e.code));
     } finally {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  Future<void> _handleGoogleSignIn() async {
+    setState(() => _isLoading = true);
+    try {
+      final UserCredential userCredential;
+      if (kIsWeb) {
+        // On web the Firebase JS SDK handles the OAuth flow (popup) and reads
+        // the client config automatically — no google_sign_in plugin needed.
+        // `prompt: select_account` forces the chooser instead of silently
+        // reusing the last-used account.
+        final provider = GoogleAuthProvider()
+          ..setCustomParameters({'prompt': 'select_account'});
+        userCredential = await FirebaseAuth.instance.signInWithPopup(provider);
+      } else {
+        final googleSignIn = GoogleSignIn.instance;
+        if (!_googleInitialized) {
+          await googleSignIn.initialize(
+            serverClientId:
+                kGoogleServerClientId.isEmpty ? null : kGoogleServerClientId,
+          );
+          _googleInitialized = true;
+        }
+        // Clear any cached session so the account chooser is shown every time.
+        await googleSignIn.signOut();
+        final account = await googleSignIn.authenticate();
+        final idToken = account.authentication.idToken;
+        if (idToken == null) {
+          _showError('Could not get a Google ID token. Check the '
+              'configured Web client ID.');
+          return;
+        }
+        final credential = GoogleAuthProvider.credential(idToken: idToken);
+        userCredential =
+            await FirebaseAuth.instance.signInWithCredential(credential);
+      }
+      _navigateAfterAuth(userCredential.user);
+    } on GoogleSignInException catch (e) {
+      // User dismissing the picker isn't an error worth surfacing.
+      if (e.code == GoogleSignInExceptionCode.canceled) return;
+      _showError('Google sign in failed. Please try again.');
+    } on FirebaseAuthException catch (e) {
+      _showError(_authError(e.code));
+    } catch (_) {
+      _showError('Google sign in failed. Please try again.');
+    } finally {
+      if (mounted) setState(() => _isLoading = false);
+    }
+  }
+
+  void _navigateAfterAuth(User? user) {
+    if (!mounted) return;
+    Navigator.pushReplacementNamed(context, isAdmin(user) ? '/admin' : '/home');
+  }
+
+  void _showError(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(message), backgroundColor: Colors.redAccent),
+    );
   }
 
   String _authError(String code) {
@@ -191,7 +246,7 @@ class _LoginScreenState extends State<LoginScreen>
                     SocialButton(
                         label: 'Continue with Google',
                         icon: Icons.g_mobiledata,
-                        onTap: () {}),
+                        onTap: _isLoading ? () {} : _handleGoogleSignIn),
                     const SizedBox(height: 12),
                     SocialButton(
                         label: 'Continue with Apple',

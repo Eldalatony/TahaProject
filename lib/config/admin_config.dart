@@ -6,7 +6,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 /// email as the source of truth for admin access. It is NOT enforced
 /// server-side (there are no Firestore security rules / custom claims yet), so
 /// it should not be relied on for production-grade authorization.
-const String kAdminEmail = 'moustafaeldalatony8@gmail.com';
+const String kAdminEmail = 'tahaabohussien@gmail.com';
 
 /// Returns true when the signed-in user is the seeded administrator.
 bool isAdmin(User? user) {
